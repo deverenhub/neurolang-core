@@ -1,0 +1,125 @@
+# NeuroLang Agent Confidence Thresholds
+# Controls quality gates for AI-assisted development.
+# All scores are 0.0–1.0 (90% = 0.90).
+
+version: "1.0"
+
+# ── Global Defaults ────────────────────────────────────────
+defaults:
+  minimum_confidence: 0.90       # Below this: block merge
+  warning_threshold: 0.85        # Below this: alert human
+  target_confidence: 0.95        # Aspirational goal
+
+# ── Per-Component Thresholds ───────────────────────────────
+# Some components are harder; thresholds can be adjusted.
+components:
+  lexer:
+    minimum: 0.92
+    note: "Well-understood problem. Should be high confidence."
+  parser:
+    minimum: 0.90
+    note: "Standard recursive descent. Moderate complexity."
+  type_checker:
+    minimum: 0.88
+    note: "Consciousness types are novel. Slightly lower threshold acceptable."
+  codegen:
+    minimum: 0.90
+    note: "Must produce correct Python. Standard threshold."
+  consciousness_runtime:
+    minimum: 0.85
+    note: "Novel features. Lower threshold but still demanding."
+  memory_system:
+    minimum: 0.90
+    note: "Well-defined interfaces. Standard threshold."
+  parallel_execution:
+    minimum: 0.88
+    note: "GPU code is tricky. Slightly lower threshold."
+  documentation:
+    minimum: 0.90
+    note: "Must be accurate and complete."
+
+# ── Confidence Scoring Rubric ──────────────────────────────
+scoring:
+  criteria:
+    - name: "compiles_clean"
+      weight: 0.25
+      description: "Code compiles without warnings (Rust) or passes ruff/mypy (Python)"
+      type: "boolean"
+
+    - name: "tests_pass"
+      weight: 0.30
+      description: "All unit tests pass. Threshold: ≥95% pass rate."
+      type: "ratio"
+      pass_threshold: 0.95
+
+    - name: "spec_compliance"
+      weight: 0.25
+      description: "Implementation matches locked specifications exactly."
+      type: "boolean"
+
+    - name: "no_dirty_markers"
+      weight: 0.10
+      description: "No TODO/FIXME comments except TODO(RESEARCH) markers."
+      type: "boolean"
+
+    - name: "documentation_complete"
+      weight: 0.10
+      description: "All public APIs documented. README/CHANGELOG updated if needed."
+      type: "boolean"
+
+  # Formula: sum(criterion.value * criterion.weight)
+  # Boolean criteria: 1.0 if true, 0.0 if false
+  # Ratio criteria: actual_ratio (e.g., 47/50 = 0.94)
+
+# ── Agent-Specific Settings ────────────────────────────────
+agents:
+  ai_dev_1:
+    max_sprint_hours: 4
+    max_fix_attempts: 3           # Per issue, then escalate
+    rollback_on_confidence_below: 0.75
+    mandatory_report: true
+
+  ai_test_2:
+    max_session_hours: 2
+    min_tests_per_module: 50
+    coverage_target: 0.90
+    mandatory_report: true
+
+# ── Escalation Rules ──────────────────────────────────────
+escalation:
+  # Alert human reviewer
+  alert_triggers:
+    - condition: "confidence < warning_threshold"
+      action: "Send alert, continue work"
+    - condition: "confidence < minimum_confidence"
+      action: "Block merge, alert human"
+    - condition: "agent_loop_count > 3"
+      action: "Stop agent, human takes over"
+    - condition: "phi_axiom_test_failed"
+      action: "Critical alert, immediate review"
+
+  # Pause all agent work
+  circuit_breakers:
+    - condition: "total_cost > 1000"
+      action: "Pause all agents. Budget exceeded."
+    - condition: "validation_failures > 50"
+      action: "Pause development. Review architecture."
+    - condition: "days_elapsed > 35"
+      action: "Reduce scope. Ship what's ready."
+
+# ── Performance Targets ────────────────────────────────────
+performance:
+  compilation:
+    target_ms: 1000              # Per file
+    regression_alert_pct: 20     # Alert if >20% slower
+
+  runtime:
+    phi_8_nodes_ms: 100
+    phi_16_nodes_ms: 1000
+    memory_recall_ms: 50
+    workspace_broadcast_ms: 1
+    working_memory_op_ms: 1
+
+  test_suite:
+    total_tests_target: 300
+    coverage_target_pct: 90
