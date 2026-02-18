@@ -1,0 +1,9 @@
+# NeuroLang Python Linting (Ruff)
+[lint]
+select = ["E", "F", "W", "I"]
+ignore = ["E501"]  # Line length handled by formatter
+
+[format]
+quote-style = "double"
+indent-style = "space"
+line-ending = "auto"

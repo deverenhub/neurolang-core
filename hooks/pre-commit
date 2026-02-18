@@ -1,0 +1,37 @@
+#!/bin/sh
+# ============================================================================
+# NeuroLang Pre-Commit Hook
+# Runs formatting checks and fast tests before allowing commit
+# Install: cp hooks/pre-commit .git/hooks/pre-commit && chmod +x .git/hooks/pre-commit
+# ============================================================================
+
+echo "⚡ NeuroLang pre-commit checks..."
+
+# Check Rust formatting
+echo "  Checking Rust formatting..."
+cargo fmt --check 2>/dev/null
+if [ $? -ne 0 ]; then
+    echo "  ✗ Rust formatting issues found. Run: cargo fmt"
+    exit 1
+fi
+
+# Run Rust tests (fast — no benchmarks)
+echo "  Running Rust tests..."
+cargo test --lib 2>/dev/null
+if [ $? -ne 0 ]; then
+    echo "  ✗ Rust tests failed."
+    exit 1
+fi
+
+# Check Python formatting (if ruff is available)
+if command -v ruff &> /dev/null; then
+    echo "  Checking Python formatting..."
+    ruff check neurolang/ --quiet 2>/dev/null
+    if [ $? -ne 0 ]; then
+        echo "  ✗ Python lint issues. Run: ruff check neurolang/ --fix"
+        exit 1
+    fi
+fi
+
+echo "  ✓ All pre-commit checks passed."
+exit 0

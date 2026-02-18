@@ -49,6 +49,7 @@ class Episode:
     timestamp: float
     tag: str | None = None
     embedding: torch.Tensor | None = None
+    importance: float = 0.5
     access_count: int = 0
 
 

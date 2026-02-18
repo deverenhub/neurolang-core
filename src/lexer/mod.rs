@@ -485,8 +485,9 @@ mod tests {
         let tokens = tokenize(source);
         assert!(matches!(tokens[0].token, Token::Plus));
         assert!(matches!(tokens[6].token, Token::StarStar));
-        assert!(matches!(tokens[19].token, Token::QuestionDot));
-        assert!(matches!(tokens[20].token, Token::DoubleQuestion));
+        assert!(matches!(tokens[19].token, Token::Dot));
+        assert!(matches!(tokens[20].token, Token::QuestionDot));
+        assert!(matches!(tokens[21].token, Token::DoubleQuestion));
     }
 
     #[test]

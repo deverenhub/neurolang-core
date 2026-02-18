@@ -1,11 +1,9 @@
 use clap::{Parser, Subcommand};
 use std::path::PathBuf;
 
-mod lexer;
-mod parser;
-// mod ast;
-// mod types;
-// mod codegen;
+// Import from the library crate (src/lib.rs)
+use neurolang::lexer;
+use neurolang::compile;
 
 #[derive(Parser)]
 #[command(name = "neurolang")]
@@ -55,7 +53,6 @@ fn main() {
             println!("⚡ NeuroLang Compiler v0.1.0");
             println!("  Compiling: {}", file.display());
 
-            // Phase 1: Lex
             let source = match std::fs::read_to_string(&file) {
                 Ok(s) => s,
                 Err(e) => {
@@ -64,20 +61,58 @@ fn main() {
                 }
             };
 
-            let tokens = lexer::tokenize(&source);
             if verbose {
+                let tokens = lexer::tokenize(&source);
                 println!("  Tokens: {}", tokens.len());
             }
 
-            // Phase 2: Parse (TODO: implement)
-            // Phase 3: Type check (TODO: implement)
-            // Phase 4: Code generation (TODO: implement)
-
-            println!("  ✓ Compilation complete → {}", output.display());
+            match compile(&source) {
+                Ok(python) => {
+                    std::fs::create_dir_all(&output).ok();
+                    let stem = file.file_stem().unwrap_or_default().to_string_lossy();
+                    let out_path = output.join(format!("{stem}.py"));
+                    std::fs::write(&out_path, &python).unwrap_or_else(|e| {
+                        eprintln!("error: Could not write output: {e}");
+                        std::process::exit(1);
+                    });
+                    println!("  ✓ Compiled → {}", out_path.display());
+                }
+                Err(e) => {
+                    eprintln!("error: {e}");
+                    std::process::exit(1);
+                }
+            }
         }
         Commands::Run { file } => {
             println!("⚡ NeuroLang Run: {}", file.display());
-            println!("  (run not yet implemented — compile first)");
+            let source = match std::fs::read_to_string(&file) {
+                Ok(s) => s,
+                Err(e) => {
+                    eprintln!("error: Could not read file '{}': {}", file.display(), e);
+                    std::process::exit(1);
+                }
+            };
+            match compile(&source) {
+                Ok(python) => {
+                    // Write to temp file and execute
+                    let tmp = std::env::temp_dir().join("neurolang_run.py");
+                    std::fs::write(&tmp, &python).unwrap();
+                    let status = std::process::Command::new("python3")
+                        .arg(&tmp)
+                        .status()
+                        .unwrap_or_else(|e| {
+                            eprintln!("error: Could not run Python: {e}");
+                            std::process::exit(1);
+                        });
+                    if !status.success() {
+                        std::process::exit(status.code().unwrap_or(1));
+                    }
+                }
+                Err(e) => {
+                    eprintln!("error: {e}");
+                    std::process::exit(1);
+                }
+            }
         }
         Commands::Metrics { file } => {
             println!("⚡ NeuroLang Consciousness Metrics: {}", file.display());

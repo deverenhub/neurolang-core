@@ -1,11 +1,11 @@
+# ============================================================================
 # NeuroLang Development Environment
-# Includes Rust compiler, Python runtime, and all dependencies.
-#
-# Build:  docker build -t neurolang-dev .
-# Run:    docker run -it --rm -v $(pwd):/workspace neurolang-dev
-# Test:   docker run --rm neurolang-dev cargo test && pytest
+# Usage:
+#   docker build -t neurolang-dev .
+#   docker run -it -v $(pwd):/workspace neurolang-dev
+# ============================================================================
 
-FROM rust:1.75-bookworm AS rust-base
+FROM rust:1.78-bookworm AS base
 
 # System dependencies
 RUN apt-get update && apt-get install -y \
@@ -14,53 +14,55 @@ RUN apt-get update && apt-get install -y \
     python3-pip \
     git \
     curl \
+    build-essential \
     && rm -rf /var/lib/apt/lists/*
 
-# Python virtual environment
-RUN python3.11 -m venv /opt/venv
-ENV PATH="/opt/venv/bin:$PATH"
+# Rust tools
+RUN rustup component add clippy rustfmt
+RUN cargo install cargo-watch cargo-tarpaulin
 
-# Python dependencies
-COPY pyproject.toml /tmp/pyproject.toml
-RUN pip install --upgrade pip setuptools wheel \
-    && cd /tmp && pip install -e ".[dev]" || pip install \
-    torch \
-    numpy \
-    scipy \
-    faiss-cpu \
-    networkx \
-    pyyaml \
-    rich \
-    pytest \
-    pytest-cov \
-    hypothesis \
-    ruff \
-    mypy
+# Python setup
+RUN python3 -m pip install --break-system-packages --upgrade pip
 
-# Rust dependencies (pre-fetch for caching)
-WORKDIR /tmp/neurolang-cache
-COPY Cargo.toml /tmp/neurolang-cache/Cargo.toml
-RUN mkdir src && echo "fn main() {}" > src/main.rs \
-    && cargo build --release 2>/dev/null || true \
+WORKDIR /workspace
+
+# Copy dependency files first (cache layer)
+COPY Cargo.toml Cargo.lock* ./
+COPY pyproject.toml ./
+
+# Pre-fetch Rust dependencies
+RUN mkdir -p src && echo "fn main() {}" > src/main.rs && echo "" > src/lib.rs \
+    && cargo fetch \
     && rm -rf src
 
-# Working directory
-WORKDIR /workspace
+# Install Python dependencies
+RUN pip install --break-system-packages \
+    torch \
+    numpy \
+    networkx \
+    pytest \
+    ruff
+
+# Copy full source
+COPY . .
+
+# Build
+RUN cargo build
 
 # Default: interactive shell
 CMD ["/bin/bash"]
 
-# --- Research variant ---
-# docker build --target research -t neurolang-research .
-FROM rust-base AS research
+# ============================================================================
+# Research variant — adds Jupyter for scientists
+# Usage: docker build --target research -t neurolang-research .
+# ============================================================================
+FROM base AS research
 
-RUN pip install \
+RUN pip install --break-system-packages \
     jupyter \
-    jupyterlab \
     matplotlib \
-    seaborn \
-    pandas \
-    plotly
+    scipy \
+    scikit-learn
 
 EXPOSE 8888
-CMD ["jupyter", "lab", "--ip=0.0.0.0", "--allow-root", "--no-browser"]
+CMD ["jupyter", "notebook", "--ip=0.0.0.0", "--allow-root", "--no-browser"]

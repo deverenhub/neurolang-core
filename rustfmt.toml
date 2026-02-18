@@ -1,0 +1,5 @@
+# NeuroLang Rust Formatting
+# Applied via: cargo fmt
+max_width = 100
+tab_spaces = 4
+edition = "2021"
